@@ -77,7 +77,7 @@ public enum LibraryBackupArchive {
     public static func prepare(_ source: URL) throws -> PreparedLibraryBackup {
         let input = try FileHandle(forReadingFrom: source)
         defer { try? input.close() }
-        guard try read(input, count: 8) == magic else { throw LibraryBackupError.invalid("不是小浣熊阅读备份") }
+        guard try read(input, count: 8) == magic else { throw LibraryBackupError.invalid("不是阅读备份") }
         let lengthData = try read(input, count: 8)
         let length = lengthData.reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
         guard length > 0, length <= manifestLimit else { throw LibraryBackupError.tooLarge }
@@ -271,7 +271,7 @@ public actor LibraryBackupService {
             let retained = Set(value.books.map(\.id))
             value.chapters = value.chapters.filter { retained.contains($0.key) }
         }
-        let destination = FileManager.default.temporaryDirectory.appendingPathComponent("小浣熊阅读-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.prefix(6)).legadobackup")
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent("阅读-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.prefix(6)).legadobackup")
         let snapshotToWrite = value
         let filesToWrite = files
         try await Self.runBlockingIO {

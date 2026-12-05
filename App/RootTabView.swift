@@ -649,7 +649,7 @@ private struct ContinueReadingCard: View {
             }
         }
         .padding(20)
-        .background(ReadingTheme.groupedCanvas, in: RoundedRectangle(cornerRadius: 20))
+        .background { ReadingGlassBackground(cornerRadius: 20) }
     }
 }
 

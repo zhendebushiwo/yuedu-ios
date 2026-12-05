@@ -184,9 +184,9 @@ enum ReadingTheme {
     static let coral = Color(red: 0.76, green: 0.48, blue: 0.27)
     static let paper = Color(red: 0.965, green: 0.945, blue: 0.895)
     static let ink = Color.primary
-    static let canvasColor = adaptiveUIColor(0xFCFCFC, dark: 0x111113)
+    static let canvasColor = adaptiveUIColor(0xFFFFFF, dark: 0x0E0E10)
     static let canvas = Color(uiColor: canvasColor)
-    static let groupedCanvas = adaptive(0xF3F3F4, dark: 0x1C1C1F)
+    static let groupedCanvas = adaptive(0xF4F4F6, dark: 0x1C1C1F)
     static let surface = adaptive(0xFFFFFF, dark: 0x232326)
     static let separator = adaptive(0xE6E6E8, dark: 0x363639)
     static let onAccent = Color.white
@@ -501,13 +501,36 @@ struct BookCoverArtwork: View {
     }
 }
 
+
+/// 苹果玻璃质感卡片底：材质模糊 + 白色高光 + 细描边 + 柔和投影
+struct ReadingGlassBackground: View {
+    var cornerRadius: CGFloat = 20
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        shape
+            .fill(.ultraThinMaterial)
+            .overlay {
+                shape.fill(Color.white.opacity(colorScheme == .dark ? 0.03 : 0.55))
+            }
+            .overlay {
+                shape.strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.12 : 0.85), lineWidth: 1)
+            }
+            .overlay {
+                shape.strokeBorder(ReadingTheme.separator.opacity(0.30), lineWidth: 0.5)
+            }
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.30 : 0.055), radius: 16, x: 0, y: 8)
+    }
+}
+
 struct ReadingCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
         content
             .padding(20)
-            .background(ReadingTheme.groupedCanvas, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background { ReadingGlassBackground(cornerRadius: 20) }
     }
 }
 
@@ -605,11 +628,6 @@ struct ReadingSoftCard<Content: View>: View {
 
     var body: some View {
         content
-            .background(ReadingTheme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(ReadingTheme.separator.opacity(0.18), lineWidth: 0.5)
-            }
-            .shadow(color: .black.opacity(0.045), radius: 12, x: 0, y: 5)
+            .background { ReadingGlassBackground(cornerRadius: 20) }
     }
 }

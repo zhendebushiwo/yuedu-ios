@@ -1900,6 +1900,7 @@ struct ReaderView: View {
         ReadingNavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 14) {
+                    styleReadingPresetCard
                     styleQuickLayoutCard
                     styleBackgroundCard
                     if showBrightness && !isEInkChrome {
@@ -1944,6 +1945,96 @@ struct ReaderView: View {
         .readingPresentationDragIndicator()
         .readerSheetAllowsInlineScrolling()
         .readerStageBoundary()
+    }
+
+    private var styleReadingPresetCard: some View {
+        ReaderStyleCard(
+            title: "一键排版",
+            detail: "微信 / 番茄手感",
+            isEInk: isEInkChrome
+        ) {
+            HStack(spacing: 10) {
+                readingPresetButton(
+                    title: "微信阅读",
+                    subtitle: "白底 · 18pt · 疏朗",
+                    presetID: "preset1",
+                    isActive: resolvedStyle.id == "preset1",
+                    apply: applyWeChatPreset
+                )
+                readingPresetButton(
+                    title: "番茄阅读",
+                    subtitle: "暖米 · 19pt · 宽行距",
+                    presetID: "tomato",
+                    isActive: resolvedStyle.id == "tomato",
+                    apply: applyTomatoPreset
+                )
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+
+            ReaderStyleDivider(isEInk: isEInkChrome)
+
+            Text("点一下整套换：底色、字号、行距、段距、页边距。之后还能单独微调。")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+        }
+    }
+
+    private func readingPresetButton(title: String, subtitle: String, presetID: String,
+                                     isActive: Bool, apply: @escaping () -> Void) -> some View {
+        Button(action: apply) {
+            VStack(spacing: 3) {
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(isActive ? ReadingTheme.onAccent : .primary)
+                Text(subtitle)
+                    .font(.system(size: 10))
+                    .foregroundStyle(isActive ? ReadingTheme.onAccent.opacity(0.8) : .secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 56)
+            .background(
+                isActive ? ReadingTheme.accentFill
+                         : ReaderChromePalette.controlWellColor(isEInk: isEInkChrome),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .accessibilityLabel("\(title)排版预设")
+    }
+
+    private func applyWeChatPreset() {
+        useBackgroundImage = false
+        palette.choose("preset1")
+        fontSize = 18
+        letterSpacing = 0.1
+        lineSpacing = 9
+        paragraphSpacing = 3
+        paragraphIndent = "　　"
+        paddingLeft = 20
+        paddingRight = 20
+        paddingTop = 8
+        paddingBottom = 8
+        fontWeight = 0
+    }
+
+    private func applyTomatoPreset() {
+        useBackgroundImage = false
+        palette.choose("tomato")
+        fontSize = 19
+        letterSpacing = 0.05
+        lineSpacing = 14
+        paragraphSpacing = 6
+        paragraphIndent = "　　"
+        paddingLeft = 18
+        paddingRight = 18
+        paddingTop = 10
+        paddingBottom = 10
+        fontWeight = 0
     }
 
     private var styleQuickLayoutCard: some View {
