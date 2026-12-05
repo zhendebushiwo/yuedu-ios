@@ -94,13 +94,18 @@ public struct ChapterImageParser: Sendable {
                 // Only complete URL lines become images. Prose containing a
                 // web address remains prose, even in a mixed image chapter.
                 let urlPart = line.range(of: #",\s*(?=\{)"#, options: .regularExpression).map { String(line[..<$0.lowerBound]) } ?? line
-                let imageExtension = URL(string: urlPart)?.pathExtension.lowercased()
-                let looksLikeImage = imageExtension.map { ["png", "jpg", "jpeg", "webp", "gif", "avif", "bmp"].contains($0) } ?? false
-                if !urlPart.contains(where: { $0.isWhitespace || $0 == "<" || $0 == ">" }), (allowBareURLs || looksLikeImage),
+                let imageExtension: String? = URL(string: urlPart)?.pathExtension.lowercased()
+                let imageExts: [String] = ["png", "jpg", "jpeg", "webp", "gif", "avif", "bmp"]
+                let looksLikeImage: Bool = imageExtension.map { (ext: String) -> Bool in imageExts.contains(ext) } ?? false
+                let hasBadChars: Bool = urlPart.contains(where: { (c: Character) -> Bool in
+                    c.isWhitespace || c == "<" || c == ">"
+                })
+                let hasURLPrefix: Bool = line.hasPrefix("http://") || line.hasPrefix("https://")
+                    || line.hasPrefix("//") || line.hasPrefix("/") || line.hasPrefix("data:image/")
+                let bareURLAllowed: Bool = allowBareURLs && urlPart.contains("/")
+                if !hasBadChars, allowBareURLs || looksLikeImage,
                    let address = resolve(line, baseURL: baseURL),
-                   line.hasPrefix("http://") || line.hasPrefix("https://") || line.hasPrefix("//")
-                    || line.hasPrefix("/") || line.hasPrefix("data:image/") || looksLikeImage
-                    || (allowBareURLs && urlPart.contains("/")) {
+                   hasURLPrefix || looksLikeImage || bareURLAllowed {
                     blocks.append(.init(range: range, content: .image(address)))
                 } else if let text = MetadataTextSanitizer().clean(line) {
                     blocks.append(.init(range: range, content: .text(text)))
