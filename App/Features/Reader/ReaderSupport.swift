@@ -1118,7 +1118,10 @@ struct ReaderTableOfContents: View {
                         .frame(minWidth: 28, alignment: .trailing)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).lineLimit(2)
+                    Text(title)
+                        .font(.system(size: 15))
+                        .foregroundStyle(current ? ReadingTheme.accent : .primary)
+                        .lineLimit(2)
                     if current {
                         Text("正在阅读")
                             .font(.caption)
@@ -1130,7 +1133,7 @@ struct ReaderTableOfContents: View {
                     ChapterAvailabilityIcon(bookURL: bookURL, chapterURL: row.chapterURL, sourceID: sourceID, configuration: configuration, cache: cache)
                 }
             }
-            .frame(minHeight: 40)
+            .frame(minHeight: 46)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

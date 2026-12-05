@@ -17,6 +17,7 @@ struct ReaderStylePreset: Identifiable {
     let foreground: UIColor
 
     static let legadoDefaults: [ReaderStylePreset] = [
+        .init(id: "qiyue", name: "栖阅", background: UIColor(hex: 0xFFFFFF), foreground: UIColor(hex: 0x222222)),
         .init(id: "wechat", name: "微信读书", background: UIColor(hex: 0xC0EDC6), foreground: UIColor(hex: 0x0B0B0B)),
         .init(id: "tomato", name: "番茄", background: UIColor(hex: 0xF7EFDF), foreground: UIColor(hex: 0x3B3A36)),
         .init(id: "preset1", name: "预设1", background: UIColor(hex: 0xFFFFFF), foreground: UIColor(hex: 0x000000)),

@@ -175,24 +175,39 @@ private struct ReadingSearchModifier: ViewModifier {
 }
 
 enum ReadingTheme {
-    static let accent = adaptive(0x171717, dark: 0xDADAE0)
-    static let accentFill = adaptive(0x171717, dark: 0x414148)
-    static let emphasisSurface = adaptive(0x171717, dark: 0x29292E)
-    static let selectionBorder = adaptive(0x171717, dark: 0x777780)
-    static let toggleTint = Color(uiColor: .systemGreen)
-    static let accentSoft = adaptive(0xEEEEEF, dark: 0x29292C)
+    // 栖阅式系统配色：分组灰底 + 白卡 + 系统蓝
+    static let accent = adaptive(0x0A84FF, dark: 0x0A84FF)
+    static let accentFill = adaptive(0x0A84FF, dark: 0x0A84FF)
+    static let emphasisSurface = adaptive(0x1C1C1E, dark: 0x2C2C2E)
+    static let selectionBorder = adaptive(0x0A84FF, dark: 0x0A84FF)
+    static let toggleTint = adaptive(0x34C759, dark: 0x30D158)
+    static let accentSoft = adaptiveAlpha(0x0A84FF, alpha: 0.12, dark: 0x0A84FF, darkAlpha: 0.18)
     static let coral = Color(red: 0.76, green: 0.48, blue: 0.27)
-    static let paper = Color(red: 0.965, green: 0.945, blue: 0.895)
-    static let ink = Color.primary
-    static let canvasColor = adaptiveUIColor(0xFFFFFF, dark: 0x0E0E10)
+    static let paper = Color(red: 0.976, green: 0.937, blue: 0.875)
+    static let ink = adaptive(0x1C1C1E, dark: 0xFFFFFF)
+    static let canvasColor = adaptiveUIColor(0xF2F2F7, dark: 0x000000)
     static let canvas = Color(uiColor: canvasColor)
-    static let groupedCanvas = adaptive(0xF4F4F6, dark: 0x1C1C1F)
-    static let surface = adaptive(0xFFFFFF, dark: 0x232326)
-    static let separator = adaptive(0xE6E6E8, dark: 0x363639)
+    static let groupedCanvas = adaptive(0xFFFFFF, dark: 0x1C1C1E)
+    static let surface = adaptive(0xFFFFFF, dark: 0x1C1C1E)
+    static let separator = adaptiveAlpha(0x3C3C43, alpha: 0.12, dark: 0xFFFFFF, darkAlpha: 0.16)
     static let onAccent = Color.white
 
     private static func adaptive(_ light: UInt32, dark: UInt32) -> Color {
         Color(uiColor: adaptiveUIColor(light, dark: dark))
+    }
+
+    private static func adaptiveAlpha(_ light: UInt32, alpha: CGFloat, dark: UInt32, darkAlpha: CGFloat) -> Color {
+        Color(uiColor: UIColor { traits in
+            let isDark = traits.userInterfaceStyle == .dark
+            let hex = isDark ? dark : light
+            let a = isDark ? darkAlpha : alpha
+            return UIColor(
+                red: CGFloat((hex >> 16) & 0xff) / 255,
+                green: CGFloat((hex >> 8) & 0xff) / 255,
+                blue: CGFloat(hex & 0xff) / 255,
+                alpha: a
+            )
+        })
     }
 
     private static func adaptiveUIColor(_ light: UInt32, dark: UInt32) -> UIColor {
@@ -510,17 +525,11 @@ struct ReadingGlassBackground: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         shape
-            .fill(.ultraThinMaterial)
+            .fill(ReadingTheme.surface)
             .overlay {
-                shape.fill(Color.white.opacity(colorScheme == .dark ? 0.03 : 0.55))
+                shape.strokeBorder(ReadingTheme.separator, lineWidth: 0.5)
             }
-            .overlay {
-                shape.strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.12 : 0.85), lineWidth: 1)
-            }
-            .overlay {
-                shape.strokeBorder(ReadingTheme.separator.opacity(0.30), lineWidth: 0.5)
-            }
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.30 : 0.055), radius: 16, x: 0, y: 8)
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.04), radius: 6, x: 0, y: 2)
     }
 }
 

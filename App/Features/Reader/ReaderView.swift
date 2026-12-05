@@ -1953,17 +1953,24 @@ struct ReaderView: View {
             detail: "微信 / 番茄手感",
             isEInk: isEInkChrome
         ) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 readingPresetButton(
-                    title: "微信阅读",
-                    subtitle: "白底 · 18pt · 疏朗",
+                    title: "栖阅",
+                    subtitle: "白底 · 18pt · 行高28",
+                    presetID: "qiyue",
+                    isActive: resolvedStyle.id == "qiyue",
+                    apply: applyQiYuePreset
+                )
+                readingPresetButton(
+                    title: "微信",
+                    subtitle: "白底 · 18pt",
                     presetID: "preset1",
                     isActive: resolvedStyle.id == "preset1",
                     apply: applyWeChatPreset
                 )
                 readingPresetButton(
-                    title: "番茄阅读",
-                    subtitle: "暖米 · 19pt · 宽行距",
+                    title: "番茄",
+                    subtitle: "暖米 · 19pt",
                     presetID: "tomato",
                     isActive: resolvedStyle.id == "tomato",
                     apply: applyTomatoPreset
@@ -1987,10 +1994,10 @@ struct ReaderView: View {
         Button(action: apply) {
             VStack(spacing: 3) {
                 Text(title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(isActive ? ReadingTheme.onAccent : .primary)
                 Text(subtitle)
-                    .font(.system(size: 10))
+                    .font(.system(size: 9))
                     .foregroundStyle(isActive ? ReadingTheme.onAccent.opacity(0.8) : .secondary)
                     .lineLimit(1)
             }
@@ -2005,6 +2012,21 @@ struct ReaderView: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .accessibilityLabel("\(title)排版预设")
+    }
+
+    private func applyQiYuePreset() {
+        useBackgroundImage = false
+        palette.choose("qiyue")
+        fontSize = 18
+        letterSpacing = 0
+        lineSpacing = 8
+        paragraphSpacing = 10
+        paragraphIndent = "　　"
+        paddingLeft = 20
+        paddingRight = 20
+        paddingTop = 18
+        paddingBottom = 32
+        fontWeight = 0
     }
 
     private func applyWeChatPreset() {
