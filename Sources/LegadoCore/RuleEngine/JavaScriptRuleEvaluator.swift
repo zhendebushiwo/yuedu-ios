@@ -597,6 +597,20 @@ public struct JavaScriptRuleEvaluator: Sendable {
             context?.exception = JSValue(newErrorFromMessage: "RSS 变量存储失败：\(error.localizedDescription)", in: context)
         }
         context.setObject(result.foundationObject, forKeyedSubscript: "result" as NSString)
+        if result.foundationObject is [String: Any],
+           let mapper = context.evaluateScript("""
+            (function (raw) {
+              var map = {};
+              for (var key in raw) { map[key] = raw[key]; }
+              map.get = function (key) { var value = map[String(key)]; return (value === undefined || value === null) ? '' : value; };
+              map.put = function (key, value) { map[String(key)] = value; return value; };
+              map.containsKey = function (key) { return map[String(key)] !== undefined; };
+              return map;
+            })
+            """),
+           let mapped = mapper.call(withArguments: [result.foundationObject]) {
+            context.setObject(mapped, forKeyedSubscript: "result" as NSString)
+        }
         context.setObject((executionContext.content ?? result).foundationObject, forKeyedSubscript: "src" as NSString)
         context.setObject(result.foundationObject, forKeyedSubscript: "$" as NSString)
         context.setObject(executionContext.baseURL, forKeyedSubscript: "baseUrl" as NSString)

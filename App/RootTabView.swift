@@ -191,7 +191,7 @@ private struct BookshelfView: View {
     }
     @State private var showsGroupManager = false
     @State private var showsBookOrder = false
-    @AppStorage("bookshelfLayout") private var bookshelfLayout = "grid3"
+    @AppStorage("bookshelfLayout") private var bookshelfLayout = "list"
     @AppStorage("bookshelfSort") private var bookshelfSort = 0
 
     private var selectedGroup: BookGroup {
@@ -210,17 +210,47 @@ private struct BookshelfView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 0) {
-                    ReadingPageHeader(title: "书架", subtitle: "阅读，让时间有了形状") {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(alignment: .center, spacing: 10) {
+                            Text(currentGroup.groupName)
+                                .font(.system(size: 30, weight: .bold))
+                                .foregroundStyle(ReadingTheme.ink)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer(minLength: 0)
+                            Button { showsBookOrder = true } label: {
+                                Image(systemName: "pencil")
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(ReadingTheme.accent)
+                                    .frame(width: 38, height: 38)
+                                    .background(ReadingTheme.surface, in: Circle())
+                                    .overlay(Circle().strokeBorder(ReadingTheme.separator, lineWidth: 0.5))
+                            }
+                            .accessibilityLabel("调整书籍顺序")
+                            bookshelfMenu(group: currentGroup, bookCount: books.count)
+                        }
                         NavigationLink { SearchView() } label: {
-                            ReadingToolbarIcon(systemName: "magnifyingglass")
+                            HStack(spacing: 8) {
+                                Image(systemName: "magnifyingglass")
+                                    .font(.system(size: 14, weight: .medium))
+                                Text("搜索书名或作者").font(.system(size: 14))
+                                Spacer(minLength: 0)
+                            }
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 14)
+                            .frame(height: 38)
+                            .background(ReadingTheme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(ReadingTheme.separator, lineWidth: 0.5))
                         }
                         .accessibilityLabel("搜索")
-                        bookshelfMenu(group: currentGroup, bookCount: books.count)
+                        if !library.books.isEmpty && library.visibleGroups.count > 1 {
+                            bookshelfGroups
+                        }
                     }
-                    if !library.books.isEmpty && library.visibleGroups.count > 1 {
-                        bookshelfGroups.padding(.bottom, 24)
-                    }
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    .padding(.horizontal, 20)
+                    .padding(.top, 16)
+                    .padding(.bottom, 20)
+                    LazyVStack(alignment: .leading, spacing: 12) {
                         if books.isEmpty {
                             EmptyBookshelfHero { showsLocalImporter = true }
                                 .padding(.top, min(80, max(24, geometry.size.height * 0.075)))
@@ -247,18 +277,13 @@ private struct BookshelfView: View {
                                     }
                                 }
                             } else {
-                                let lastID = books.last?.id
                                 ForEach(books) { book in
                                     BookshelfBookLink(book: book, compact: bookshelfLayout == "compact", grid: false) { open(book) }
-                                    if book.id != lastID {
-                                        Rectangle().fill(ReadingTheme.separator).frame(height: 0.5)
-                                            .padding(.leading, bookshelfLayout == "compact" ? 54 : 66)
-                                    }
                                 }
                             }
                         }
                     }
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, 20)
                     .padding(.bottom, 32)
                 }
                 .frame(maxWidth: .infinity)
@@ -347,11 +372,9 @@ private struct BookshelfView: View {
     private func bookshelfSummary(group: BookGroup, count: Int) -> some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(selectedGroupID == BookGroup.idAll ? "全部书籍" : group.groupName)
-                    .font(.title3.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text("\(count)本")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text("\(count) 本书")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
             }
             Spacer()
             HStack(spacing: 0) {
@@ -957,55 +980,99 @@ private struct BookshelfRow: View {
     let book: Book
     var source: BookSource? = nil
     var compact = false
-    @ScaledMetric(relativeTo: .body) private var coverWidth = 52
 
-    private var readingPosition: String {
-        if let title = book.durChapterTitle, !title.isEmpty { return title }
-        if book.durChapterIndex > 0 || book.durChapterPos > 0 || book.durChapterTime > 0 {
-            return book.totalChapterNum > 0
-                ? "第 \(book.durChapterIndex + 1) 章 / 共 \(book.totalChapterNum) 章"
-                : "已读至第 \(book.durChapterIndex + 1) 章"
+    private var progress: Double { BookReadingPresentation.progress(book) }
+
+    private var progressLabel: String {
+        if BookReadingPresentation.hasStarted(book) {
+            return "已读 \(Int((progress * 100).rounded()))%"
         }
-        return "尚未阅读"
+        return "未读"
+    }
+
+    private var tagChips: [String] {
+        var chips: [String] = []
+        let kind = (book.kind ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        for token in kind.split(whereSeparator: { ",，/、 ".contains($0) }) {
+            let value = token.trimmingCharacters(in: .whitespaces)
+            if !value.isEmpty && chips.count < 2 { chips.append(value) }
+        }
+        if let words = book.wordCount?.trimmingCharacters(in: .whitespaces), !words.isEmpty {
+            chips.append(words)
+        }
+        return chips
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
+        HStack(alignment: .top, spacing: 12) {
             BookCoverArtwork(
                 title: book.name,
                 author: book.author,
                 remoteURL: book.displayCoverURL, source: source, bookURL: book.bookUrl,
-                width: compact ? 40 : coverWidth,
-                height: compact ? 56 : coverWidth * 1.42
+                width: compact ? 44 : 60,
+                height: compact ? 60 : 84
             )
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(book.name)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .font(.system(size: compact ? 15 : 16, weight: .semibold))
+                        .foregroundStyle(ReadingTheme.ink)
+                        .lineLimit(1)
                     Spacer(minLength: 0)
                     if book.lastCheckCount > 0 {
                         Text("+\(book.lastCheckCount)")
-                            .font(.caption.monospacedDigit())
+                            .font(.system(size: 11, weight: .semibold).monospacedDigit())
                             .foregroundStyle(ReadingTheme.accent)
                             .fixedSize()
-                            .accessibilityLabel("更新 \(book.lastCheckCount) 章")
                     }
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.tertiary)
                 }
                 Text(book.author.isEmpty ? "未知作者" : book.author)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                if !tagChips.isEmpty {
+                    HStack(spacing: 5) {
+                        ForEach(tagChips, id: \.self) { chip in
+                            Text(chip)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(ReadingTheme.accent)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(ReadingTheme.accent.opacity(0.10), in: Capsule())
+                        }
+                    }
+                    .padding(.top, 1)
+                }
                 if !compact {
-                    Text(readingPosition)
-                        .font(.caption)
+                    Text(book.durChapterTitle?.isEmpty == false ? book.durChapterTitle! : progressLabel)
+                        .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                HStack(spacing: 8) {
+                    ReadingProgressLine(value: progress)
+                        .frame(width: 64)
+                    Text(compact ? "" : progressLabel)
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Text("\(book.totalChapterNum)章")
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(.tertiary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, compact ? 10 : 12)
-        .contentShape(Rectangle())
+        .padding(12)
+        .background(ReadingTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .strokeBorder(ReadingTheme.separator, lineWidth: 0.5))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityValue(book.latestChapterTitle.map { "最新章节：\($0)" } ?? "")
     }
